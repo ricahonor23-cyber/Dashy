@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 WORKLOAD TRACKER B2B DASHBOARD</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="data.js"></script>
+<style>
+  :root{
+    --navy:#1f3864;
+    --navy-dark:#152a4e;
+    --bg:#f0f4f8;
+    --card:#ffffff;
+    --text:#333333;
+    --muted:#6b7280;
+    --shadow:0 1px 4px rgba(0,0,0,.09);
+    --radius:8px;
+    --accent:#3f7cc9;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+  }
+  header{
+    background:var(--navy);
+    color:#fff;
+    padding:14px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  header h1{
+    margin:0;
+    font-size:20px;
+    font-weight:700;
+  }
+  header .sub{
+    font-size:12px;
+    opacity:.8;
+    margin-top:2px;
+  }
+  header .header-right{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  header .header-date{
+    font-size:13px;
+    font-weight:600;
+    opacity:.9;
+    white-space:nowrap;
+  }
+  header .btn-icon{
+    background:transparent;
+    border-color:rgba(255,255,255,.35);
+    color:#fff;
+  }
+  header .btn-icon:hover{
+    background:rgba(255,255,255,.12);
+    border-color:#fff;
+  }
+  header .settings-dropdown{ color:var(--text); }
+  .tabs{
+    background:var(--navy-dark);
+    padding:0 28px;
+    display:flex;
+    gap:4px;
+    overflow-x:auto;
+  }
+  .tab-btn{
+    background:transparent;
+    border:none;
+    color:#fff;
+    padding:11px 22px;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    opacity:.65;
+    border-bottom:3px solid transparent;
+    white-space:nowrap;
+  }
+  .tab-btn.active{
+    opacity:1;
+    border-bottom:3px solid #FFC000;
+  }
+  main{
+    padding:24px 28px 60px;
+    max-width:1400px;
+    margin:0 auto;
+  }
+  .tabpanel{display:none;}
+  .tabpanel.active{display:block;}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{
+    display:flex;
+    align-items:flex-end;
+    gap:10px;
+    flex-wrap:wrap;
+    background:var(--card);
+    padding:12px 16px;
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    margin-bottom:20px;
+  }
+  .fg{ display:flex; flex-direction:column; gap:4px; }
+  .fg label{ font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.03em; }
+  .fg input, .fg select{
+    padding:7px 10px;
+    border:1px solid #d7dde5;
+    border-radius:6px;
+    font-size:13px;
+    font-family:Arial, sans-serif;
+  }
+  .btn{
+    padding:8px 16px;
+    border-radius:6px;
+    border:1px solid transparent;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+    font-family:Arial, sans-serif;
+    white-space:nowrap;
+  }
+  .btn-primary{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .btn-primary:hover{ background:var(--navy-dark); border-color:var(--navy-dark); }
+  .btn-sec{ background:#fff; color:var(--navy); border-color:#c7d2e0; }
+  .btn-sec:hover{ background:#f0f4fa; border-color:var(--navy); }
+  .btn-quick{ background:#3E6B4F; color:#fff; border-color:#3E6B4F; }
+  .btn-quick:hover{ background:#345a42; border-color:#345a42; }
+  .btn-icon{ background:#fff; color:var(--navy); border-color:#c7d2e0; padding:8px 12px; font-size:16px; line-height:1; }
+  .btn-icon:hover{ background:#f0f4fa; border-color:var(--navy); }
+  .btn-danger{ background:#c0392b; color:#fff; border-color:#c0392b; }
+  .btn-danger:hover{ background:#a53125; border-color:#a53125; }
+  .toolbar .spacer{ flex:1 1 auto; }
+  .filter-note{ font-size:12px; color:var(--muted); align-self:center; }
+
+  /* ---------- settings dropdown ---------- */
+  .settings-wrap{ position:relative; }
+  .settings-dropdown{
+    display:none;
+    position:absolute;
+    top:calc(100% + 6px);
+    right:0;
+    background:#fff;
+    border-radius:var(--radius);
+    box-shadow:0 8px 24px rgba(21,42,78,.18);
+    border:1px solid #e4e9ef;
+    min-width:190px;
+    padding:6px;
+    z-index:900;
+  }
+  .settings-dropdown.open{ display:block; }
+  .settings-dropdown button{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    width:100%;
+    text-align:left;
+    background:none;
+    border:none;
+    padding:9px 10px;
+    font-size:13px;
+    font-weight:600;
+    color:var(--navy);
+    border-radius:6px;
+    cursor:pointer;
+    font-family:Arial, sans-serif;
+  }
+  .settings-dropdown button:hover{ background:#f0f4fa; }
+  .settings-dropdown button.danger{ color:#c0392b; }
+  .settings-dropdown button.danger:hover{ background:#fdf3f1; }
+  .settings-dropdown hr{ border:none; border-top:1px solid #eef1f5; margin:6px 2px; }
+  .settings-dropdown .ic{ font-size:14px; width:18px; text-align:center; }
+
+  /* ---------- settings panel ---------- */
+  .settings-section{
+    border:1px solid #e4e9ef;
+    border-radius:var(--radius);
+    padding:14px 16px;
+    margin-bottom:14px;
+  }
+  .settings-section h3{
+    margin:0 0 4px;
+    font-size:14px;
+    color:var(--navy);
+  }
+  .settings-section p{
+    margin:0 0 10px;
+    font-size:12.5px;
+    color:var(--muted);
+    line-height:1.4;
+  }
+  .settings-section.danger{ border-color:#f0c4bd; background:#fdf3f1; }
+  .settings-section.danger h3{ color:#c0392b; }
+  .settings-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .file-input{ font-size:12.5px; }
+  .settings-status{ font-size:12px; color:var(--muted); margin-top:8px; min-height:16px; }
+
+  .agent-list{ display:flex; flex-direction:column; gap:6px; max-height:260px; overflow:auto; }
+  .agent-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:8px 10px;
+    border:1px solid #eef1f5;
+    border-radius:6px;
+    font-size:13px;
+  }
+  .agent-row .src{ font-size:11px; color:var(--muted); margin-left:8px; font-weight:400; }
+  .agent-row button{ background:none; border:none; color:#c0392b; cursor:pointer; font-size:12px; font-weight:700; font-family:Arial, sans-serif; }
+  .agent-row button:disabled{ color:#c7d2e0; cursor:default; }
+
+  .kpi-row{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:14px;
+    margin-bottom:20px;
+  }
+  .kpi{
+    background:var(--card);
+    padding:12px 16px;
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .kpi .label{
+    font-size:12px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:.03em;
+  }
+  .kpi .value{
+    font-size:26px;
+    font-weight:700;
+    color:var(--navy);
+    margin-top:4px;
+  }
+  h2.section{
+    font-size:17px;
+    color:var(--navy);
+    margin:32px 0 14px;
+    padding-bottom:8px;
+    border-bottom:2px solid #dbe4ee;
+  }
+  h2.section:first-of-type{margin-top:8px;}
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(420px,1fr));
+    gap:18px;
+    margin-bottom:18px;
+  }
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:16px 18px;
+  }
+  .card h3{
+    font-size:15px;
+    margin:0 0 12px;
+    color:var(--navy);
+  }
+  .card .chart-wrap{
+    position:relative;
+    height:320px;
+  }
+  .card.full{grid-column:1/-1;}
+  table{
+    width:100%;
+    border-collapse:collapse;
+    background:var(--card);
+    border-radius:var(--radius);
+    overflow:hidden;
+    font-size:12.16px;
+  }
+  thead tr{
+    background:var(--navy);
+  }
+  th{
+    padding:7px 6px;
+    text-align:left;
+    color:#fff;
+    font-size:11.2px;
+    font-weight:700;
+    position:sticky;
+    top:0;
+  }
+  td{
+    padding:6px;
+    border-bottom:1px solid #eef1f5;
+  }
+  tbody tr:nth-child(even){background:#f7f9fb;}
+  tbody tr:hover{background:#eef4fb;}
+  .table-scroll{
+    max-height:480px;
+    overflow:auto;
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .filters{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:14px;
+  }
+  .filters select, .filters input{
+    padding:7px 10px;
+    border:1px solid #d7dde5;
+    border-radius:6px;
+    font-size:13px;
+    font-family:Arial, sans-serif;
+  }
+  .pager{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:10px;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .pager button{
+    padding:5px 12px;
+    border:1px solid #d7dde5;
+    background:#fff;
+    border-radius:6px;
+    cursor:pointer;
+  }
+  .pager button:disabled{opacity:.4;cursor:default;}
+  .footer-note{
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    margin-top:20px;
+  }
+
+  /* ---------- modals ---------- */
+  .modal-bg{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(21,42,78,.55);
+    align-items:center;
+    justify-content:center;
+    z-index:1000;
+    padding:20px;
+  }
+  .modal-bg.open{ display:flex; }
+  .modal{
+    background:#fff;
+    border-radius:var(--radius);
+    box-shadow:0 8px 30px rgba(0,0,0,.25);
+    padding:22px 24px;
+    max-width:900px;
+    width:100%;
+    max-height:88vh;
+    overflow:auto;
+  }
+  .modal h2{ margin:0 0 16px; color:var(--navy); font-size:18px; }
+  .form-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:16px;
+  }
+  .modal-foot{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    margin-top:6px;
+  }
+  .week-matrix-wrap{ overflow:auto; max-height:55vh; }
+  #qdTable input.qd-inp{
+    width:64px;
+    padding:4px 6px;
+    border:1px solid #d7dde5;
+    border-radius:4px;
+    font-size:12px;
+  }
+  #qdTable td.qd-name{ font-weight:700; white-space:nowrap; }
+  #qdTable th{ font-size:10px; white-space:nowrap; }
+  #qdTable td{ text-align:center; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>2026 WORKLOAD TRACKER B2B DASHBOARD</h1>
+    <div class="sub">CDA · APOSAN TASK — local data snapshot</div>
+  </div>
+  <div class="header-right">
+    <span class="header-date" id="headerDate"></span>
+    <div class="settings-wrap">
+      <button class="btn btn-icon" onclick="toggleSettingsDropdown(event)" title="Settings">⚙️</button>
+      <div class="settings-dropdown" id="settingsDropdown">
+        <button onclick="openManageAgentsModal(); closeSettingsDropdown();"><span class="ic">👥</span> Manage Agents</button>
+        <button onclick="backupJSON(); closeSettingsDropdown();"><span class="ic">💾</span> Backup JSON</button>
+        <button onclick="document.getElementById('restoreFileToolbar').click();"><span class="ic">↺</span> Restore JSON</button>
+        <hr>
+        <button class="danger" onclick="clearAllData(); closeSettingsDropdown();"><span class="ic">🗑️</span> Clear Data</button>
+      </div>
+    </div>
+    <input type="file" id="restoreFileToolbar" accept=".json" style="display:none" onchange="handleRestoredFile(this.files[0])">
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+  <button class="tab-btn" data-tab="monthly" onclick="switchTab('monthly')">Monthly Comparison</button>
+</nav>
+
+<main>
+
+  <!-- ===================== DASHBOARD TAB ===================== -->
+  <section class="tabpanel active" id="tab-dashboard">
+
+    <div class="toolbar">
+      <div class="fg">
+        <label>From</label>
+        <input type="date" id="dtStart">
+      </div>
+      <div class="fg">
+        <label>To</label>
+        <input type="date" id="dtEnd">
+      </div>
+      <div class="fg">
+        <label>Agent</label>
+        <select id="filterMember"><option value="">All Agents</option></select>
+      </div>
+      <button class="btn btn-primary" onclick="applyFilters()">Apply</button>
+      <button class="btn btn-sec" onclick="resetFilters()">Clear Filters</button>
+      <button class="btn btn-quick" onclick="openDayModal()">⚡ Quick Day Entry</button>
+      <button class="btn btn-sec" onclick="openSingleModal()">+ Single Entry</button>
+      <button class="btn btn-sec" onclick="exportCSV()">Export CSV</button>
+      <button class="btn btn-sec" onclick="document.getElementById('importFileToolbar').click()">Import CSV / Excel</button>
+      <input type="file" id="importFileToolbar" accept=".csv,.xlsx,.xls" style="display:none" onchange="handleImportedFile(this.files[0])">
+    </div>
+
+    <div class="kpi-row" id="kpiRow"></div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Intake by Category</h3>
+        <div class="chart-wrap"><canvas id="cIntake"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Weekly Task Volume</h3>
+        <div class="chart-wrap"><canvas id="cWorkflow"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Task Type Distribution</h3>
+        <div class="chart-wrap"><canvas id="cCatPie"></canvas></div>
+      </div>
+      <div class="card full">
+        <h3>Tasks by Category per Agent (Stacked)</h3>
+        <div class="chart-wrap"><canvas id="cDig"></canvas></div>
+      </div>
+    </div>
+
+    <h2 class="section">3. Monthly Workload Trend</h2>
+    <div class="card">
+      <div class="chart-wrap"><canvas id="cMonthlyTrendDash"></canvas></div>
+    </div>
+
+    <h2 class="section">4. Agent Productivity &amp; Workload Contribution — Ranked by Total Volume</h2>
+    <div class="card">
+      <div class="chart-wrap"><canvas id="cAgentRank"></canvas></div>
+    </div>
+
+    <h2 class="section">Performance Summary — Agent x Category</h2>
+    <div class="table-scroll">
+      <table id="tblAgentCategory"></table>
+    </div>
+
+    <h2 class="section" id="allEntriesHeader">All Entries</h2>
+    <div class="filters">
+      <select id="fCategory"><option value="">All Categories</option></select>
+      <input type="text" id="fSearch" placeholder="Search...">
+      <span id="recordCount" style="align-self:center;color:var(--muted);font-size:13px;"></span>
+    </div>
+    <div class="table-scroll">
+      <table id="tblData"></table>
+    </div>
+    <div class="pager">
+      <button id="prevPage">Prev</button>
+      <span id="pageInfo"></span>
+      <button id="nextPage">Next</button>
+    </div>
+  </section>
+
+  <!-- ===================== MONTHLY COMPARISON TAB ===================== -->
+  <section class="tabpanel" id="tab-monthly">
+
+    <div class="toolbar">
+      <div class="fg">
+        <label>From</label>
+        <input type="date" id="dtStart2">
+      </div>
+      <div class="fg">
+        <label>To</label>
+        <input type="date" id="dtEnd2">
+      </div>
+      <div class="fg">
+        <label>Agent</label>
+        <select id="filterMember2"><option value="">All Agents</option></select>
+      </div>
+      <button class="btn btn-primary" onclick="applyFilters('2')">Apply</button>
+      <button class="btn btn-sec" onclick="resetFilters()">Clear Filters</button>
+      <div class="spacer"></div>
+      <span class="filter-note" id="monthlyFilterNote"></span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Total Tasks Completed Trend by Agent (Monthly)</h3>
+        <div class="chart-wrap"><canvas id="cTrend"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Team Tasks Completed by Month</h3>
+        <div class="chart-wrap"><canvas id="cMonthBar"></canvas></div>
+      </div>
+      <div class="card full">
+        <h3>Category Volume by Month (Task Type Trend)</h3>
+        <div class="chart-wrap"><canvas id="cMonthBin"></canvas></div>
+      </div>
+    </div>
+
+    <h2 class="section">Monthly Totals Matrix — Agents x Months</h2>
+    <div class="table-scroll">
+      <table id="tblMonthlyMatrix"></table>
+    </div>
+
+    <h2 class="section">Weekly Totals Matrix — Agents x Weeks</h2>
+    <div class="table-scroll">
+      <table id="tblWeeklyMatrix"></table>
+    </div>
+  </section>
+
+  <div class="footer-note">Data source: 2026 WORKLOAD TRACKER B2B.xlsx (local snapshot, editable) — <span id="recCount"></span> records</div>
+</main>
+
+<!-- ===================== SINGLE ENTRY MODAL ===================== -->
+<div class="modal-bg" id="singleModalBg">
+  <div class="modal">
+    <h2>Add Workload Entry</h2>
+    <div class="form-grid">
+      <div class="fg"><label>Date *</label><input type="date" id="fDate"></div>
+      <div class="fg"><label>Agent *</label><select id="fName"><option value="">-- Select --</option></select></div>
+      <div class="fg" style="grid-column:1/-1"><label>Category *</label><select id="fBin"><option value="">-- Select --</option></select></div>
+      <div class="fg" style="grid-column:1/-1"><label>Quantity Completed *</label><input type="number" id="fQty" min="0" value="0"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sec" onclick="closeSingleModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSingleEntry()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== QUICK DAY ENTRY MODAL ===================== -->
+<div class="modal-bg" id="dayModalBg">
+  <div class="modal" style="max-width:1300px;">
+    <h2>⚡ Quick Day Entry — All Agents</h2>
+    <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:14px;flex-wrap:wrap">
+      <div class="fg">
+        <label>Date *</label>
+        <input type="date" id="qdDate" onchange="qdLoad();qdUpdateWeekLabel()">
+      </div>
+      <div style="align-self:center;background:#DCE6F1;border-radius:6px;padding:6px 14px;font-size:.82rem;font-weight:700;color:#1F3864;white-space:nowrap">
+        📅 <span id="qdWeekLabel"></span>
+      </div>
+      <button class="btn btn-sec" onclick="qdLoad()">↻ Load Existing</button>
+      <button class="btn btn-sec" onclick="qdClearAll()">Clear All</button>
+      <span style="font-size:.73rem;color:#888;align-self:center">Enter each agent's completed tasks per category for this day. Zero cells are skipped on save. Existing entries for this date are replaced.</span>
+    </div>
+    <div class="week-matrix-wrap">
+      <table id="qdTable">
+        <thead><tr id="qdHeadRow"></tr></thead>
+        <tbody id="qdBody"></tbody>
+      </table>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sec" onclick="closeDayModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="qdSaveAll()">Save All</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MANAGE AGENTS MODAL ===================== -->
+<div class="modal-bg" id="agentsModalBg">
+  <div class="modal" style="max-width:520px;">
+    <h2>👥 Manage Agents</h2>
+
+    <div class="settings-section">
+      <h3>Add Agent</h3>
+      <p>New agents become selectable immediately in filters, Single Entry, and Quick Day Entry.</p>
+      <div class="settings-row">
+        <input type="text" id="newAgentName" placeholder="Agent name" style="flex:1;padding:7px 10px;border:1px solid #d7dde5;border-radius:6px;font-size:13px;font-family:Arial, sans-serif;">
+        <button class="btn btn-primary" onclick="addAgent()">Add</button>
+      </div>
+      <div class="settings-status" id="agentStatus"></div>
+    </div>
+
+    <div class="settings-section">
+      <h3>Current Agents</h3>
+      <p>Agents from the original workbook can't be removed here. Agents you've added can be removed as long as they have no entries yet.</p>
+      <div class="agent-list" id="agentList"></div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn btn-sec" onclick="closeAgentsModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE_DATA = WORKLOAD_DATA;
+const NAVY = '#1f3864';
+const PALETTE = ['#4472C4','#ED7D31','#A9D18E','#FF4444','#FFC000','#5B9BD5','#70AD47','#C55A11','#7030A0','#00B0F0'];
+const STORE_KEY_ENTRIES = 'wt_custom_entries';
+const STORE_KEY_OVERRIDES = 'wt_overridden_dates';
+const STORE_KEY_AGENTS = 'wt_custom_agents';
+
+let customEntries = JSON.parse(localStorage.getItem(STORE_KEY_ENTRIES) || '[]');
+let overriddenDates = new Set(JSON.parse(localStorage.getItem(STORE_KEY_OVERRIDES) || '[]'));
+let customAgents = JSON.parse(localStorage.getItem(STORE_KEY_AGENTS) || '[]');
+
+function persist(){
+  localStorage.setItem(STORE_KEY_ENTRIES, JSON.stringify(customEntries));
+  localStorage.setItem(STORE_KEY_OVERRIDES, JSON.stringify([...overriddenDates]));
+  localStorage.setItem(STORE_KEY_AGENTS, JSON.stringify(customAgents));
+}
+
+// full working dataset = base rows (minus any date the user has overridden) + custom rows
+function allData(){
+  return [...BASE_DATA.filter(r => !overriddenDates.has(r.date)), ...customEntries];
+}
+
+function weekOfMonth(d){
+  return 'Week ' + Math.ceil(d.getDate() / 7);
+}
+function monthKey(d){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+
+// master lists — categories are fixed (from the workbook); agents can grow via Manage Agents
+const baseAgents = [...new Set(BASE_DATA.map(r=>r.agent))].sort();
+const categories = [...new Set(BASE_DATA.map(r=>r.category))].sort();
+function computeAgents(){
+  return [...new Set([...baseAgents, ...customAgents])].sort();
+}
+let agents = computeAgents();
+
+// ---------- active filters ----------
+let activeFilter = { start:'', end:'', agent:'' };
+
+function filteredData(){
+  return allData().filter(r=>{
+    if(activeFilter.start && r.date < activeFilter.start) return false;
+    if(activeFilter.end && r.date > activeFilter.end) return false;
+    if(activeFilter.agent && r.agent !== activeFilter.agent) return false;
+    return true;
+  });
+}
+
+function applyFilters(source){
+  const suffix = source === '2' ? '2' : '';
+  activeFilter.start = document.getElementById('dtStart'+suffix).value;
+  activeFilter.end = document.getElementById('dtEnd'+suffix).value;
+  activeFilter.agent = document.getElementById('filterMember'+suffix).value;
+  syncToolbars();
+  currentPage = 1;
+  renderAll();
+}
+function resetFilters(){
+  activeFilter = { start:'', end:'', agent:'' };
+  syncToolbars();
+  currentPage = 1;
+  renderAll();
+}
+function syncToolbars(){
+  document.getElementById('dtStart').value = activeFilter.start;
+  document.getElementById('dtEnd').value = activeFilter.end;
+  document.getElementById('filterMember').value = activeFilter.agent;
+  document.getElementById('dtStart2').value = activeFilter.start;
+  document.getElementById('dtEnd2').value = activeFilter.end;
+  document.getElementById('filterMember2').value = activeFilter.agent;
+  const note = document.getElementById('monthlyFilterNote');
+  if(note){
+    const parts = [];
+    if(activeFilter.start || activeFilter.end) parts.push(`${activeFilter.start||'…'} → ${activeFilter.end||'…'}`);
+    if(activeFilter.agent) parts.push(activeFilter.agent);
+    note.textContent = parts.length ? `Filtered: ${parts.join(' · ')}` : '';
+  }
+}
+
+function agg(arr, keyFn, valFn){
+  const m = new Map();
+  for(const r of arr){
+    const k = keyFn(r);
+    m.set(k, (m.get(k)||0) + valFn(r));
+  }
+  return m;
+}
+function sortEntriesDesc(map){
+  return [...map.entries()].sort((a,b)=>b[1]-a[1]);
+}
+function destroyChart(id){
+  const c = Chart.getChart(document.getElementById(id));
+  if(c) c.destroy();
+}
+
+let currentPage = 1;
+const pageSize = 100;
+
+// =====================================================================
+// MASTER RENDER — re-run every time filters change or data is edited
+// =====================================================================
+function renderAll(){
+  const DATA = filteredData();
+  const monthsInView = [...new Set(DATA.map(r=>r.month))].sort();
+  const weeksInView = [...new Set(DATA.map(r=>r.week))].sort();
+
+  const totalVolume = DATA.reduce((s,r)=>s+r.value,0);
+  const catTotals = agg(DATA, r=>r.category, r=>r.value);
+  const agentTotals = agg(DATA, r=>r.agent, r=>r.value);
+  const topCat = sortEntriesDesc(catTotals)[0] || ['—',0];
+  const topAgent = sortEntriesDesc(agentTotals)[0] || ['—',0];
+  const dayCount = new Set(DATA.map(r=>r.date)).size || 1;
+  const avgDaily = (totalVolume / dayCount).toFixed(1);
+
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi"><div class="label">Total Volume</div><div class="value">${totalVolume.toLocaleString()}</div></div>
+    <div class="kpi"><div class="label">Agents</div><div class="value">${agents.length}</div></div>
+    <div class="kpi"><div class="label">Categories</div><div class="value">${categories.length}</div></div>
+    <div class="kpi"><div class="label">Avg Daily Volume</div><div class="value">${avgDaily}</div></div>
+    <div class="kpi"><div class="label">Top Category</div><div class="value" style="font-size:16px;">${topCat[0]}</div></div>
+    <div class="kpi"><div class="label">Top Agent</div><div class="value" style="font-size:16px;">${topAgent[0]}</div></div>
+  `;
+  document.getElementById('recCount').textContent = allData().length.toLocaleString();
+
+  // ---- Intake by Category ----
+  destroyChart('cIntake');
+  {
+    const sorted = sortEntriesDesc(catTotals);
+    new Chart(document.getElementById('cIntake'), {
+      type:'bar',
+      data:{ labels: sorted.map(e=>e[0]), datasets:[{ label:'Volume', data: sorted.map(e=>e[1]), backgroundColor: sorted.map((_,i)=>PALETTE[i % PALETTE.length]) }] },
+      options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y', plugins:{legend:{display:false}} }
+    });
+  }
+
+  // ---- Weekly Task Volume ----
+  destroyChart('cWorkflow');
+  {
+    const m = agg(DATA, r=>r.week, r=>r.value);
+    const sortedWeeks = [...m.keys()].sort();
+    new Chart(document.getElementById('cWorkflow'), {
+      type:'bar',
+      data:{ labels: sortedWeeks, datasets:[{ label:'Volume', data: sortedWeeks.map(k=>m.get(k)), backgroundColor: sortedWeeks.map((_,i)=>PALETTE[i % PALETTE.length]) }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} }
+    });
+  }
+
+  // ---- Task Type Distribution ----
+  destroyChart('cCatPie');
+  {
+    const sorted = sortEntriesDesc(catTotals);
+    new Chart(document.getElementById('cCatPie'), {
+      type:'doughnut',
+      data:{ labels: sorted.map(e=>e[0]), datasets:[{ data: sorted.map(e=>e[1]), backgroundColor: PALETTE }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right', labels:{boxWidth:12,font:{size:10}}}} }
+    });
+  }
+
+  // ---- Tasks by Category per Agent (Stacked) ----
+  destroyChart('cDig');
+  {
+    const datasets = categories.map((cat,i)=>({
+      label: cat,
+      data: agents.map(ag => DATA.filter(r=>r.agent===ag && r.category===cat).reduce((s,r)=>s+r.value,0)),
+      backgroundColor: PALETTE[i % PALETTE.length]
+    }));
+    new Chart(document.getElementById('cDig'), {
+      type:'bar',
+      data:{ labels: agents, datasets },
+      options:{ responsive:true, maintainAspectRatio:false, scales:{ x:{stacked:true}, y:{stacked:true} },
+        plugins:{legend:{position:'bottom', labels:{boxWidth:12,font:{size:10}}}} }
+    });
+  }
+
+  // ---- Monthly Workload Trend ----
+  destroyChart('cMonthlyTrendDash');
+  {
+    const m = agg(DATA, r=>r.month, r=>r.value);
+    new Chart(document.getElementById('cMonthlyTrendDash'), {
+      type:'line',
+      data:{ labels: monthsInView, datasets:[{ label:'Total Tasks Completed', data: monthsInView.map(k=>m.get(k)||0), borderColor: PALETTE[0], backgroundColor:'rgba(68,114,196,.15)', fill:true, tension:.25 }] },
+      options:{ responsive:true, maintainAspectRatio:false }
+    });
+  }
+
+  // ---- Agent Productivity Ranked ----
+  destroyChart('cAgentRank');
+  {
+    const sorted = sortEntriesDesc(agentTotals);
+    new Chart(document.getElementById('cAgentRank'), {
+      type:'bar',
+      data:{ labels: sorted.map(e=>e[0]), datasets:[{ label:'Volume', data: sorted.map(e=>e[1]), backgroundColor: PALETTE }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} }
+    });
+  }
+
+  // ---- Performance Summary — Agent x Category ----
+  {
+    const tbl = document.getElementById('tblAgentCategory');
+    let head = `<thead><tr><th>Agent</th>${categories.map(c=>`<th>${c}</th>`).join('')}<th>Total</th></tr></thead>`;
+    let body = '<tbody>';
+    for(const ag of agents){
+      let rowTotal = 0;
+      let cells = categories.map(cat=>{
+        const v = DATA.filter(r=>r.agent===ag && r.category===cat).reduce((s,r)=>s+r.value,0);
+        rowTotal += v;
+        return `<td>${v.toLocaleString()}</td>`;
+      }).join('');
+      body += `<tr><td style="font-weight:700;">${ag}</td>${cells}<td style="font-weight:700;">${rowTotal.toLocaleString()}</td></tr>`;
+    }
+    body += '</tbody>';
+    tbl.innerHTML = head + body;
+  }
+
+  renderDataTable();
+
+  // ---- Total Tasks Completed Trend by Agent (Monthly) ----
+  destroyChart('cTrend');
+  {
+    const datasets = agents.map((ag,i)=>({
+      label: ag,
+      data: monthsInView.map(mo => DATA.filter(r=>r.agent===ag && r.month===mo).reduce((s,r)=>s+r.value,0)),
+      borderColor: PALETTE[i % PALETTE.length],
+      backgroundColor: PALETTE[i % PALETTE.length],
+      fill:false,
+      tension:.25
+    }));
+    new Chart(document.getElementById('cTrend'), {
+      type:'line',
+      data:{ labels: monthsInView, datasets },
+      options:{ responsive:true, maintainAspectRatio:false }
+    });
+  }
+
+  // ---- Team Tasks Completed by Month ----
+  destroyChart('cMonthBar');
+  {
+    const m = agg(DATA, r=>r.month, r=>r.value);
+    new Chart(document.getElementById('cMonthBar'), {
+      type:'bar',
+      data:{ labels: monthsInView, datasets:[{ label:'Total Volume', data: monthsInView.map(mo=>m.get(mo)||0), backgroundColor: monthsInView.map((_,i)=>PALETTE[i % PALETTE.length]) }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} }
+    });
+  }
+
+  // ---- Category Volume by Month ----
+  destroyChart('cMonthBin');
+  {
+    const datasets = categories.map((cat,i)=>({
+      label: cat,
+      data: monthsInView.map(mo => DATA.filter(r=>r.category===cat && r.month===mo).reduce((s,r)=>s+r.value,0)),
+      borderColor: PALETTE[i % PALETTE.length],
+      backgroundColor: PALETTE[i % PALETTE.length],
+      fill:false,
+      tension:.25
+    }));
+    new Chart(document.getElementById('cMonthBin'), {
+      type:'line',
+      data:{ labels: monthsInView, datasets },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:12,font:{size:9}}}} }
+    });
+  }
+
+  // ---- Monthly Totals Matrix ----
+  {
+    const tbl = document.getElementById('tblMonthlyMatrix');
+    let head = `<thead><tr><th>Agent</th>${monthsInView.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr></thead>`;
+    let body = '<tbody>';
+    for(const ag of agents){
+      let rowTotal=0;
+      let cells = monthsInView.map(mo=>{
+        const v = DATA.filter(r=>r.agent===ag && r.month===mo).reduce((s,r)=>s+r.value,0);
+        rowTotal+=v;
+        return `<td>${v.toLocaleString()}</td>`;
+      }).join('');
+      body += `<tr><td style="font-weight:700;">${ag}</td>${cells}<td style="font-weight:700;">${rowTotal.toLocaleString()}</td></tr>`;
+    }
+    body += '</tbody>';
+    tbl.innerHTML = head+body;
+  }
+
+  // ---- Weekly Totals Matrix ----
+  {
+    const tbl = document.getElementById('tblWeeklyMatrix');
+    let head = `<thead><tr><th>Agent</th>${weeksInView.map(w=>`<th>${w}</th>`).join('')}<th>Total</th></tr></thead>`;
+    let body = '<tbody>';
+    for(const ag of agents){
+      let rowTotal=0;
+      let cells = weeksInView.map(w=>{
+        const v = DATA.filter(r=>r.agent===ag && r.week===w).reduce((s,r)=>s+r.value,0);
+        rowTotal+=v;
+        return `<td>${v.toLocaleString()}</td>`;
+      }).join('');
+      body += `<tr><td style="font-weight:700;">${ag}</td>${cells}<td style="font-weight:700;">${rowTotal.toLocaleString()}</td></tr>`;
+    }
+    body += '</tbody>';
+    tbl.innerHTML = head+body;
+  }
+}
+
+// ---------- All Entries table with category/search filter + pagination ----------
+const fCategory = document.getElementById('fCategory');
+const fSearch = document.getElementById('fSearch');
+categories.forEach(c=>fCategory.insertAdjacentHTML('beforeend', `<option value="${c}">${c}</option>`));
+
+function renderDataTable(){
+  let rows = filteredData();
+  if(fCategory.value) rows = rows.filter(r=>r.category===fCategory.value);
+  if(fSearch.value) rows = rows.filter(r=>JSON.stringify(r).toLowerCase().includes(fSearch.value.toLowerCase()));
+  document.getElementById('allEntriesHeader').textContent = `All Entries ${rows.length.toLocaleString()} records`;
+  document.getElementById('recordCount').textContent = `${rows.length.toLocaleString()} records`;
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  if(currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage-1)*pageSize;
+  const pageRows = rows.slice(start, start+pageSize);
+  const tbl = document.getElementById('tblData');
+  tbl.innerHTML = `<thead><tr><th>Date</th><th>Week</th><th>Month</th><th>Agent</th><th>Category</th><th>Value</th></tr></thead>
+  <tbody>${pageRows.map(r=>`<tr><td>${r.date}</td><td>${r.week}</td><td>${r.month}</td><td>${r.agent}</td><td>${r.category}</td><td>${r.value}</td></tr>`).join('')}</tbody>`;
+  document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+  document.getElementById('prevPage').disabled = currentPage<=1;
+  document.getElementById('nextPage').disabled = currentPage>=totalPages;
+}
+[fCategory,fSearch].forEach(el=>el.addEventListener('input', ()=>{ currentPage=1; renderDataTable(); }));
+document.getElementById('prevPage').addEventListener('click', ()=>{ currentPage--; renderDataTable(); });
+document.getElementById('nextPage').addEventListener('click', ()=>{ currentPage++; renderDataTable(); });
+
+// populate agent filter dropdowns in both toolbars, preserving the current selection where possible
+function refreshAgentDropdowns(){
+  ['filterMember','filterMember2'].forEach(id=>{
+    const sel = document.getElementById(id);
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">All Agents</option>';
+    agents.forEach(a=>sel.insertAdjacentHTML('beforeend', `<option value="${a}">${a}</option>`));
+    sel.value = agents.includes(prev) ? prev : '';
+  });
+}
+refreshAgentDropdowns();
+
+// ---------- Tabs ----------
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  document.querySelectorAll('.tabpanel').forEach(p=>p.classList.toggle('active', p.id === 'tab-'+name));
+}
+
+// =====================================================================
+// SINGLE ENTRY MODAL
+// =====================================================================
+function openSingleModal(){
+  const selName = document.getElementById('fName');
+  const selBin = document.getElementById('fBin');
+  selName.innerHTML = '<option value="">-- Select --</option>';
+  agents.forEach(a=>selName.insertAdjacentHTML('beforeend', `<option value="${a}">${a}</option>`));
+  selBin.innerHTML = '<option value="">-- Select --</option>';
+  categories.forEach(c=>selBin.insertAdjacentHTML('beforeend', `<option value="${c}">${c}</option>`));
+  document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('fQty').value = 0;
+  document.getElementById('singleModalBg').classList.add('open');
+}
+function closeSingleModal(){
+  document.getElementById('singleModalBg').classList.remove('open');
+}
+function saveSingleEntry(){
+  const dateStr = document.getElementById('fDate').value;
+  const agent = document.getElementById('fName').value;
+  const category = document.getElementById('fBin').value;
+  const qty = parseInt(document.getElementById('fQty').value, 10) || 0;
+  if(!dateStr || !agent || !category){ alert('Please fill in date, agent, and category.'); return; }
+  const d = new Date(dateStr + 'T00:00:00');
+  customEntries.push({
+    date: dateStr,
+    week: weekOfMonth(d),
+    month: monthKey(d),
+    year: d.getFullYear(),
+    agent, category, value: qty
+  });
+  persist();
+  closeSingleModal();
+  renderAll();
+}
+
+// =====================================================================
+// QUICK DAY ENTRY MODAL
+// =====================================================================
+function qdUpdateWeekLabel(){
+  const dateStr = document.getElementById('qdDate').value;
+  if(!dateStr){ document.getElementById('qdWeekLabel').textContent = ''; return; }
+  const d = new Date(dateStr + 'T00:00:00');
+  const opts = { month:'short', day:'numeric', year:'numeric', weekday:'long' };
+  const label = d.toLocaleDateString('en-US', opts).replace(',', ' —') ;
+  document.getElementById('qdWeekLabel').textContent = `${d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})} (${d.toLocaleDateString('en-US',{weekday:'long'})})`;
+}
+
+function qdBuildTable(){
+  const headRow = document.getElementById('qdHeadRow');
+  headRow.innerHTML = `<th style="text-align:left">Agent</th>${categories.map(c=>`<th>${c}</th>`).join('')}<th style="background:#C6EFCE;color:#375623">Total✓</th>`;
+  const body = document.getElementById('qdBody');
+  body.innerHTML = agents.map(ag => `
+    <tr>
+      <td class="qd-name">${ag}</td>
+      ${categories.map(cat=>`<td><input class="qd-inp" type="number" min="0" data-agent="${ag}" data-bin="${cat}" value="0" oninput="qdCalcRow('${ag.replace(/'/g,"\\'")}')"></td>`).join('')}
+      <td><b id="qdTot_${ag.replace(/[^a-zA-Z0-9]/g,'_')}">0</b></td>
+    </tr>
+  `).join('');
+}
+
+function qdCalcRow(agent){
+  const inputs = document.querySelectorAll(`#qdTable input[data-agent="${CSS.escape(agent)}"]`);
+  let total = 0;
+  inputs.forEach(inp => total += (parseInt(inp.value,10)||0));
+  const totEl = document.getElementById('qdTot_' + agent.replace(/[^a-zA-Z0-9]/g,'_'));
+  if(totEl) totEl.textContent = total;
+}
+
+function openDayModal(){
+  qdBuildTable();
+  document.getElementById('qdDate').value = new Date().toISOString().slice(0,10);
+  qdUpdateWeekLabel();
+  qdLoad();
+  document.getElementById('dayModalBg').classList.add('open');
+}
+function closeDayModal(){
+  document.getElementById('dayModalBg').classList.remove('open');
+}
+function qdLoad(){
+  const dateStr = document.getElementById('qdDate').value;
+  if(!dateStr) return;
+  const rows = allData().filter(r=>r.date===dateStr);
+  document.querySelectorAll('#qdTable input.qd-inp').forEach(inp=>{
+    const match = rows.find(r=>r.agent===inp.dataset.agent && r.category===inp.dataset.bin);
+    inp.value = match ? match.value : 0;
+  });
+  agents.forEach(ag=>qdCalcRow(ag));
+}
+function qdClearAll(){
+  document.querySelectorAll('#qdTable input.qd-inp').forEach(inp=>inp.value = 0);
+  agents.forEach(ag=>qdCalcRow(ag));
+}
+function qdSaveAll(){
+  const dateStr = document.getElementById('qdDate').value;
+  if(!dateStr){ alert('Please choose a date.'); return; }
+  const d = new Date(dateStr + 'T00:00:00');
+  const week = weekOfMonth(d);
+  const month = monthKey(d);
+  const year = d.getFullYear();
+
+  // this date now fully replaces whatever was there, whether from the original workbook or earlier custom entries
+  overriddenDates.add(dateStr);
+  customEntries = customEntries.filter(r => r.date !== dateStr);
+
+  document.querySelectorAll('#qdTable input.qd-inp').forEach(inp=>{
+    const value = parseInt(inp.value,10) || 0;
+    if(value <= 0) return;
+    customEntries.push({ date: dateStr, week, month, year, agent: inp.dataset.agent, category: inp.dataset.bin, value });
+  });
+
+  persist();
+  closeDayModal();
+  renderAll();
+}
+
+// ---------- Export ----------
+function exportCSV(){
+  const rows = filteredData();
+  const header = 'Date,Week,Month,Agent,Category,Value\n';
+  const body = rows.map(r=>[r.date,r.week,r.month,r.agent,r.category,r.value].join(',')).join('\n');
+  const blob = new Blob([header+body], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'workload_export.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// =====================================================================
+// SETTINGS DROPDOWN
+// =====================================================================
+function toggleSettingsDropdown(e){
+  e.stopPropagation();
+  document.getElementById('settingsDropdown').classList.toggle('open');
+}
+function closeSettingsDropdown(){
+  document.getElementById('settingsDropdown').classList.remove('open');
+}
+document.addEventListener('click', (e) => {
+  const wrap = document.querySelector('.settings-wrap');
+  if(wrap && !wrap.contains(e.target)) closeSettingsDropdown();
+});
+
+// =====================================================================
+// MANAGE AGENTS MODAL
+// =====================================================================
+function openManageAgentsModal(){
+  document.getElementById('newAgentName').value = '';
+  document.getElementById('agentStatus').textContent = '';
+  renderAgentList();
+  document.getElementById('agentsModalBg').classList.add('open');
+}
+function closeAgentsModal(){
+  document.getElementById('agentsModalBg').classList.remove('open');
+}
+function renderAgentList(){
+  const list = document.getElementById('agentList');
+  list.innerHTML = agents.map(a=>{
+    const isCustom = customAgents.includes(a);
+    const hasEntries = allData().some(r=>r.agent===a);
+    const removable = isCustom && !hasEntries;
+    return `<div class="agent-row">
+      <span>${a}${isCustom ? '<span class="src">added</span>' : '<span class="src">workbook</span>'}</span>
+      <button ${removable ? '' : 'disabled'} onclick="removeAgent('${a.replace(/'/g,"\\'")}')" title="${removable ? 'Remove agent' : (isCustom ? 'Has existing entries — cannot remove' : 'From the original workbook — cannot remove')}">Remove</button>
+    </div>`;
+  }).join('');
+}
+function addAgent(){
+  const input = document.getElementById('newAgentName');
+  const status = document.getElementById('agentStatus');
+  const name = input.value.trim();
+  if(!name){ status.textContent = 'Enter an agent name.'; return; }
+  if(agents.some(a => a.toLowerCase() === name.toLowerCase())){ status.textContent = `"${name}" already exists.`; return; }
+  customAgents.push(name);
+  persist();
+  agents = computeAgents();
+  refreshAgentDropdowns();
+  renderAgentList();
+  renderAll();
+  input.value = '';
+  status.textContent = `Added "${name}".`;
+}
+function removeAgent(name){
+  customAgents = customAgents.filter(a => a !== name);
+  persist();
+  agents = computeAgents();
+  refreshAgentDropdowns();
+  renderAgentList();
+  renderAll();
+}
+
+// Builds a normalized {date,week,month,year,agent,category,value} record from a loosely-keyed row object.
+function normalizeImportRow(row){
+  const get = (...keys) => {
+    for(const k of Object.keys(row)){
+      if(keys.includes(k.trim().toLowerCase())) return row[k];
+    }
+    return undefined;
+  };
+  let rawDate = get('date');
+  if(rawDate == null || rawDate === '') return null;
+  let d;
+  if(rawDate instanceof Date){
+    d = rawDate;
+  } else if(typeof rawDate === 'number'){
+    // Excel serial date
+    d = new Date(Math.round((rawDate - 25569) * 86400 * 1000));
+  } else {
+    d = new Date(String(rawDate).trim() + (String(rawDate).length <= 10 ? 'T00:00:00' : ''));
+  }
+  if(isNaN(d.getTime())) return null;
+  const dateStr = d.toISOString().slice(0,10);
+
+  const agent = String(get('agent','name') ?? '').trim();
+  const category = String(get('category','bin','task type (bin)') ?? '').trim();
+  const value = parseInt(get('value','qty','quantity completed'), 10) || 0;
+  if(!agent || !category) return null;
+
+  const week = String(get('week') ?? weekOfMonth(d));
+  const month = String(get('month') ?? monthKey(d));
+  const year = parseInt(get('year') ?? d.getFullYear(), 10);
+
+  return { date: dateStr, week, month, year, agent, category, value };
+}
+
+function parseCSVText(text){
+  const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+  if(lines.length < 2) return [];
+  const headers = lines[0].split(',').map(h=>h.trim());
+  return lines.slice(1).map(line=>{
+    const cells = line.split(',');
+    const row = {};
+    headers.forEach((h,i)=> row[h] = (cells[i] ?? '').trim());
+    return row;
+  });
+}
+
+function handleImportedFile(file){
+  if(!file) return;
+  const toolbarInput = document.getElementById('importFileToolbar');
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  const finishImport = (rawRows) => {
+    const parsed = rawRows.map(normalizeImportRow).filter(Boolean);
+    if(parsed.length === 0){
+      alert('No valid rows found — check that Date, Agent, Category, and Value columns are present.');
+      toolbarInput.value = '';
+      return;
+    }
+    // any agent names appearing in the import that aren't already known become custom agents automatically
+    const newAgents = [...new Set(parsed.map(r=>r.agent))].filter(a => !agents.includes(a));
+    if(newAgents.length){
+      customAgents.push(...newAgents);
+      agents = computeAgents();
+      refreshAgentDropdowns();
+    }
+    customEntries.push(...parsed);
+    persist();
+    renderAll();
+    alert(`Imported ${parsed.length.toLocaleString()} row(s) of ${rawRows.length.toLocaleString()} read.`);
+    toolbarInput.value = '';
+  };
+
+  if(ext === 'csv'){
+    const reader = new FileReader();
+    reader.onload = e => finishImport(parseCSVText(e.target.result));
+    reader.onerror = () => alert('Could not read that file.');
+    reader.readAsText(file);
+  } else if(ext === 'xlsx' || ext === 'xls'){
+    const reader = new FileReader();
+    reader.onload = e => {
+      try{
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type:'array', cellDates:true });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval:'' });
+        finishImport(rows);
+      } catch(err){
+        alert('Could not parse that spreadsheet: ' + err.message);
+      }
+    };
+    reader.onerror = () => alert('Could not read that file.');
+    reader.readAsArrayBuffer(file);
+  } else {
+    alert('Unsupported file type — use .csv, .xlsx, or .xls.');
+    toolbarInput.value = '';
+  }
+}
+
+// ---------- Backup / Restore (local edits only, not the base workbook) ----------
+function backupJSON(){
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    customEntries,
+    overriddenDates: [...overriddenDates],
+    customAgents
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `workload_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function handleRestoredFile(file){
+  if(!file) return;
+  const toolbarInput = document.getElementById('restoreFileToolbar');
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const payload = JSON.parse(e.target.result);
+      if(!Array.isArray(payload.customEntries) || !Array.isArray(payload.overriddenDates)){
+        alert('That file doesn\'t look like a workload tracker backup.');
+        return;
+      }
+      customEntries = payload.customEntries;
+      overriddenDates = new Set(payload.overriddenDates);
+      customAgents = Array.isArray(payload.customAgents) ? payload.customAgents : customAgents;
+      agents = computeAgents();
+      refreshAgentDropdowns();
+      persist();
+      renderAll();
+      alert(`Restored ${customEntries.length.toLocaleString()} entrie(s) from backup.`);
+      toolbarInput.value = '';
+    } catch(err){
+      alert('Could not parse that backup file: ' + err.message);
+    }
+  };
+  reader.onerror = () => alert('Could not read that file.');
+  reader.readAsText(file);
+}
+
+function clearAllData(){
+  if(!confirm('This removes every local edit (Quick Day Entries, Single Entries, imports, added agents) and reverts to the original workbook. Continue?')) return;
+  customEntries = [];
+  overriddenDates = new Set();
+  customAgents = [];
+  agents = computeAgents();
+  refreshAgentDropdowns();
+  persist();
+  renderAll();
+}
+
+// ---------- init ----------
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+renderAll();
+</script>
+</body>
+</html>
